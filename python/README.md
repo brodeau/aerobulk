@@ -18,6 +18,19 @@ pip install .
 This builds AeroBulk with CMake in `build/` (the Makefile is not used and not touched) and
 installs the package `aerobulk`. To run the tests: `pip install pytest` and `pytest`.
 
+The package has AeroBulk's version (`aerobulk.__version__`), set in one place: `project(aerobulk
+VERSION ...)` in `CMakeLists.txt`.
+
+## Example
+
+[`examples/example_call_aerobulk.py`](examples/example_call_aerobulk.py) computes the fluxes of
+the Fortran example `src/tests/example_call_aerobulk.f90` (same results) and the transfer
+coefficients of all algorithms against the wind speed (plotted if matplotlib is installed):
+
+```sh
+python python/examples/example_call_aerobulk.py
+```
+
 ## Use
 
 ```python
@@ -58,3 +71,18 @@ a new series. AeroBulk keeps this state in its Fortran modules: one series at a 
 - AeroBulk stops the process on inconsistent input. The binding checks the arguments first, but
   `model` also stops when the fields are out of physical range (e.g. temperatures in °C).
 - `model` prints AeroBulk's log on standard output.
+
+## Future work: no STOP in the library
+
+AeroBulk handles errors with `ctl_stop` (`src/mod_const.f90`), which ends with `STOP`. In a
+program that is fine, but in a library it ends the host as well: here the whole Python session
+(and in C++ the whole program). The binding works around it by checking the arguments in Python
+before calling Fortran, which duplicates AeroBulk's own checks and cannot cover all of them (the
+range checks of `AEROBULK_INIT`, `check_unit_consistency`).
+
+The way out is for `ctl_stop` to record the error instead of stopping: an error flag and message
+in `mod_const`, the routines returning early when it is set, and the `BIND(c)` routines of
+`src/mod_aerobulk_c.f90` passing it on as a return code, which the Python layer turns into an
+exception (and the C++ interface into `std::runtime_error`). The Fortran programs and the
+Makefile build can keep stopping, by checking the flag (or with a `STOP` in `ctl_stop` kept
+behind a switch). Once done, most checks in `python/aerobulk/__init__.py` can go.

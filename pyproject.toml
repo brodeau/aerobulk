@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "aerobulk"
-version = "1.0.0"
+dynamic = ["version"]
 description = "Turbulent air-sea fluxes from aerodynamic bulk formulae (Python binding of AeroBulk)"
 readme = "python/README.md"
 authors = [{name = "Laurent Brodeau"}]
@@ -25,9 +25,16 @@ Homepage = "https://github.com/brodeau/aerobulk"
 test = ["pytest"]
 
 [tool.scikit-build]
+minimum-version = "0.10"
 wheel.packages = ["python/aerobulk"]
 cmake.define.AEROBULK_PYTHON = "ON"
 build-dir = "build/{wheel_tag}"
+
+# The version of the package is AeroBulk's: project(aerobulk VERSION ...) in CMakeLists.txt
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "CMakeLists.txt"
+regex = 'project\(aerobulk\s+VERSION\s+(?P<value>[0-9]+(\.[0-9]+)*)'
 
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]

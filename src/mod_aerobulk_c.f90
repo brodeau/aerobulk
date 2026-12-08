@@ -10,6 +10,8 @@
 !
 ! The caller is responsible for checking the arguments: AeroBulk stops the program (ctl_stop)
 ! on inconsistent input.
+! TODO: once ctl_stop records the error instead of STOP, return it from these routines as an
+! error code (see "Future work" in python/README.md).
 
 MODULE mod_aerobulk_c
 

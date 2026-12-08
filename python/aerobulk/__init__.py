@@ -17,14 +17,20 @@ series at a time.
 
 Note: AeroBulk stops the process when it finds inconsistent input, so the arguments are checked
 here first; model() also stops it when the fields are not in physical ranges (e.g. SST in deg C
-instead of K).
+instead of K). TODO: these checks can go once AeroBulk reports errors instead of STOP (see
+"Future work" in python/README.md).
 """
+
+from importlib.metadata import version as _version
 
 import numpy as np
 
 from . import _aerobulk
 
-__all__ = ["ALGORITHMS", "turb", "model"]
+__all__ = ["ALGORITHMS", "turb", "model", "__version__"]
+
+#: AeroBulk's version (project(aerobulk VERSION ...) in CMakeLists.txt)
+__version__ = _version("aerobulk")
 
 #: The bulk algorithms, with their numbers in include/aerobulk.hpp
 ALGORITHMS = {"coare3p0": 1, "coare3p6": 2, "ncar": 3, "ecmwf": 4, "andreas": 5}

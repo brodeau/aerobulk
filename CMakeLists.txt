@@ -19,6 +19,7 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
     "and remove what this attempt left behind:  rm -rf CMakeCache.txt CMakeFiles")
 endif()
 
+# The version below is AeroBulk's, and also the Python package's (pyproject.toml reads it from here)
 project(aerobulk
   VERSION 1.0.0
   DESCRIPTION "Turbulent air-sea fluxes from aerodynamic bulk formulae"
