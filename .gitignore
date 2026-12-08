@@ -22,3 +22,4 @@ figures
 *.png
 *.dat
 *.done
+/build/

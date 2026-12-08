@@ -123,6 +123,16 @@ Compile the C++ interface:
 
 ```make cpp```
 
+#### With CMake, and for Python
+
+AeroBulk can also be built with CMake, in a directory of its own (the Makefile is not used and not touched):
+
+```cmake -S . -B build && cmake --build build && ctest --test-dir build```
+
+Add `-DAEROBULK_CXX=ON` for the C++ interface. `cmake --install build --prefix <dir>` installs the library and the module files, and a CMake project can then use `find_package(aerobulk)` and link to `aerobulk::aerobulk`.
+
+The Python package (bulk algorithms and fluxes from numpy arrays) is installed with `pip install .`, see [python/README.md](python/README.md).
+
 
 ## Using aerobulk routines and functions in your GCM
 
