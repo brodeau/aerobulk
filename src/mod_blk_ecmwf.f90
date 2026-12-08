@@ -458,27 +458,26 @@ CONTAINS
       REAL(wp)             :: psi_m_ecmwf_scl
       REAL(wp), INTENT(in) :: pzeta
       !!--------------------------------------------------------------------------------------------
-      REAL(wp) :: zta, zx2, zx, ztmp, zpsi_unst, zpsi_stab, zstab, zc
+      REAL(wp) :: zta, zx2, zx, ztmp, zc
       !!--------------------------------------------------------------------------------------------
       zc = 5._wp/0.35_wp
 
       zta = pzeta
       CALL cap_zeta( zta )
 
-      ! *** Unstable (Paulson 1970)    [eq.3.20, Chap.3, p.33, IFS doc - Cy31r1] :
-      zx2 = SQRT( ABS(1._wp - 16._wp*zta) )  ! (1 - 16z)^0.5
-      zx  = SQRT(zx2)                        ! (1 - 16z)^0.25
-      ztmp = 1._wp + zx
-      zpsi_unst = LOG( 0.125_wp*ztmp*ztmp*(1._wp + zx2) ) - 2._wp*ATAN( zx ) + 0.5_wp*rpi
-
-      ! *** Stable                   [eq.3.22, Chap.3, p.33, IFS doc - Cy31r1] :
-      zpsi_stab = -2._wp/3._wp*(zta - zc)*EXP(-0.35_wp*zta) &
-         &        - zta - 2._wp/3._wp*zc
-      !
-      zstab = 0.5_wp + SIGN(0.5_wp, zta) ! zta > 0 => zstab = 1
-      !
-      psi_m_ecmwf_scl =         zstab    * zpsi_stab &  ! (zta > 0) Stable
-         &              + (1._wp - zstab) * zpsi_unst    ! (zta < 0) Unstable
+      ! Only the branch that applies is computed. SIGN, as in the former weight
+      ! 0.5 + SIGN(0.5, zta), so that the results are unchanged (-0 is unstable).
+      IF( SIGN(1._wp, zta) < 0._wp ) THEN   ! (zta < 0) Unstable
+         ! *** Unstable (Paulson 1970)    [eq.3.20, Chap.3, p.33, IFS doc - Cy31r1] :
+         zx2 = SQRT( ABS(1._wp - 16._wp*zta) )  ! (1 - 16z)^0.5
+         zx  = SQRT(zx2)                        ! (1 - 16z)^0.25
+         ztmp = 1._wp + zx
+         psi_m_ecmwf_scl = LOG( 0.125_wp*ztmp*ztmp*(1._wp + zx2) ) - 2._wp*ATAN( zx ) + 0.5_wp*rpi
+      ELSE                                   ! (zta >= 0) Stable
+         ! *** Stable                   [eq.3.22, Chap.3, p.33, IFS doc - Cy31r1] :
+         psi_m_ecmwf_scl = -2._wp/3._wp*(zta - zc)*EXP(-0.35_wp*zta) &
+            &              - zta - 2._wp/3._wp*zc
+      END IF
       !
    END FUNCTION psi_m_ecmwf_scl
 
@@ -515,26 +514,23 @@ CONTAINS
       REAL(wp)             :: psi_h_ecmwf_scl
       REAL(wp), INTENT(in) :: pzeta
       !!--------------------------------------------------------------------------------------------
-      REAL(wp) ::  zta, zx2, zpsi_unst, zpsi_stab, zstab, zc
+      REAL(wp) ::  zta, zx2, zc
       !!--------------------------------------------------------------------------------------------
       zc = 5._wp/0.35_wp
 
       zta = pzeta
       CALL cap_zeta( zta )
 
-      ! *** Unstable (Paulson 1970)   [eq.3.20, Chap.3, p.33, IFS doc - Cy31r1] :
-      zx2 = SQRT( ABS(1._wp - 16._wp*zta) )  ! (1 -16z)^0.5
-      zpsi_unst = 2._wp*LOG( 0.5_wp*(1._wp + zx2) )
-      !
-      ! *** Stable [eq.3.22, Chap.3, p.33, IFS doc - Cy31r1] :
-      zpsi_stab = -2._wp/3._wp*(zta - zc)*EXP(-0.35_wp*zta) &
-         &       - ABS(1._wp + 2._wp/3._wp*zta)**1.5_wp - 2._wp/3._wp*zc + 1._wp
-      !! LB: added ABS() to avoid NaN values when unstable, which contaminates the unstable solution...
-      !
-      zstab = 0.5_wp + SIGN(0.5_wp, zta) ! zta > 0 => zstab = 1
-      !
-      psi_h_ecmwf_scl =        zstab     * zpsi_stab   &  ! (zta > 0) Stable
-         &              + (1._wp - zstab) * zpsi_unst      ! (zta < 0) Unstable
+      ! Only the branch that applies is computed (see psi_m_ecmwf_scl).
+      IF( SIGN(1._wp, zta) < 0._wp ) THEN   ! (zta < 0) Unstable
+         ! *** Unstable (Paulson 1970)   [eq.3.20, Chap.3, p.33, IFS doc - Cy31r1] :
+         zx2 = SQRT( ABS(1._wp - 16._wp*zta) )  ! (1 -16z)^0.5
+         psi_h_ecmwf_scl = 2._wp*LOG( 0.5_wp*(1._wp + zx2) )
+      ELSE                                   ! (zta >= 0) Stable
+         ! *** Stable [eq.3.22, Chap.3, p.33, IFS doc - Cy31r1] :
+         psi_h_ecmwf_scl = -2._wp/3._wp*(zta - zc)*EXP(-0.35_wp*zta) &
+            &       - ABS(1._wp + 2._wp/3._wp*zta)**1.5_wp - 2._wp/3._wp*zc + 1._wp
+      END IF
       !
    END FUNCTION psi_h_ecmwf_scl
 

@@ -230,26 +230,28 @@ CONTAINS
       REAL(wp) :: psi_m_coare_sclr
       REAL(wp), INTENT(in) :: pzeta
       !!
-      REAL(wp) :: zphi_m, zphi_c, zpsi_k, zpsi_c, zf, zc, zstb
+      REAL(wp) :: zphi_m, zphi_c, zpsi_k, zpsi_c, zf, zc
       !!----------------------------------------------------------------------------------
-      zphi_m = ABS(1. - 15.*pzeta)**.25    !!Kansas unstable
-      !
-      zpsi_k = 2.*LOG((1. + zphi_m)/2.) + LOG((1. + zphi_m*zphi_m)/2.)   &
-         & - 2.*ATAN(zphi_m) + 0.5*rpi
-      !
-      zphi_c = ABS(1. - 10.15*pzeta)**.3333                   !!Convective
-      !
-      zpsi_c = 1.5*LOG((1. + zphi_c + zphi_c*zphi_c)/3.) &
-         &     - 1.7320508*ATAN((1. + 2.*zphi_c)/1.7320508) + 1.813799447
-      !
-      zf = pzeta*pzeta
-      zf = zf/(1. + zf)
-      zc = MIN(50._wp, 0.35_wp*pzeta)
-      zstb = 0.5 + SIGN(0.5_wp, pzeta)
-      !
-      psi_m_coare_sclr = (1. - zstb) * ( (1. - zf)*zpsi_k + zf*zpsi_c ) & ! (pzeta < 0)
-         &           -   zstb  * ( 1. + 1.*pzeta     &                ! (pzeta > 0)
-         &                          + 0.6667*(pzeta - 14.28)/EXP(zc) + 8.525 )  !     "
+      ! Only the branch that applies is computed. SIGN, as in the former weight
+      ! 0.5 + SIGN(0.5, pzeta), so that the results are unchanged (-0 is unstable).
+      IF( SIGN(1._wp, pzeta) < 0._wp ) THEN   ! (pzeta < 0) unstable
+         zphi_m = ABS(1. - 15.*pzeta)**.25    !!Kansas unstable
+         !
+         zpsi_k = 2.*LOG((1. + zphi_m)/2.) + LOG((1. + zphi_m*zphi_m)/2.)   &
+            & - 2.*ATAN(zphi_m) + 0.5*rpi
+         !
+         zphi_c = ABS(1. - 10.15*pzeta)**.3333                   !!Convective
+         !
+         zpsi_c = 1.5*LOG((1. + zphi_c + zphi_c*zphi_c)/3.) &
+            &     - 1.7320508*ATAN((1. + 2.*zphi_c)/1.7320508) + 1.813799447
+         !
+         zf = pzeta*pzeta
+         zf = zf/(1. + zf)
+         psi_m_coare_sclr = (1. - zf)*zpsi_k + zf*zpsi_c
+      ELSE                                    ! (pzeta >= 0) stable
+         zc = MIN(50._wp, 0.35_wp*pzeta)
+         psi_m_coare_sclr = - ( 1. + 1.*pzeta + 0.6667*(pzeta - 14.28)/EXP(zc) + 8.525 )
+      END IF
       !!
    END FUNCTION psi_m_coare_sclr
 
@@ -270,31 +272,10 @@ CONTAINS
       REAL(wp), DIMENSION(SIZE(pzeta,1),SIZE(pzeta,2)) :: psi_m_coare_vctr
       !
       INTEGER  ::   ji, jj    ! dummy loop indices
-      REAL(wp) :: zta, zphi_m, zphi_c, zpsi_k, zpsi_c, zf, zc, zstab
       !!----------------------------------------------------------------------------------
       DO jj = 1, SIZE(pzeta,2)
          DO ji = 1, SIZE(pzeta,1)
-            !
-            zta = pzeta(ji,jj)
-            !
-            zphi_m = ABS(1. - 15.*zta)**.25    !!Kansas unstable
-            !
-            zpsi_k = 2.*LOG((1. + zphi_m)/2.) + LOG((1. + zphi_m*zphi_m)/2.)   &
-               & - 2.*ATAN(zphi_m) + 0.5*rpi
-            !
-            zphi_c = ABS(1. - 10.15*zta)**.3333                   !!Convective
-            !
-            zpsi_c = 1.5*LOG((1. + zphi_c + zphi_c*zphi_c)/3.) &
-               &     - 1.7320508*ATAN((1. + 2.*zphi_c)/1.7320508) + 1.813799447
-            !
-            zf = zta*zta
-            zf = zf/(1. + zf)
-            zc = MIN(50._wp, 0.35_wp*zta)
-            zstab = 0.5 + SIGN(0.5_wp, zta)
-            !
-            psi_m_coare_vctr(ji,jj) = (1. - zstab) * ( (1. - zf)*zpsi_k + zf*zpsi_c ) & ! (zta < 0)
-               &                -   zstab     * ( 1. + 1.*zta     &                ! (zta > 0)
-               &                         + 0.6667*(zta - 14.28)/EXP(zc) + 8.525 )  !     "
+            psi_m_coare_vctr(ji,jj) = psi_m_coare_sclr( pzeta(ji,jj) )
          END DO
       END DO
    END FUNCTION psi_m_coare_vctr
@@ -321,25 +302,26 @@ CONTAINS
       REAL(wp) :: psi_h_coare_sclr
       REAL(wp), INTENT(in) :: pzeta
       !!
-      REAL(wp) :: zphi_h, zphi_c, zpsi_k, zpsi_c, zf, zc, zstb
+      REAL(wp) :: zphi_h, zphi_c, zpsi_k, zpsi_c, zf, zc
       !!----------------------------------------------------------------
-      zphi_h = (ABS(1. - 15.*pzeta))**.5  !! Kansas unstable   (zphi_h = zphi_m**2 when unstable, zphi_m when stable)
-      !
-      zpsi_k = 2.*LOG((1. + zphi_h)/2.)
-      !
-      zphi_c = (ABS(1. - 34.15*pzeta))**.3333   !! Convective
-      !
-      zpsi_c = 1.5*LOG((1. + zphi_c + zphi_c*zphi_c)/3.) &
-         &    -1.7320508*ATAN((1. + 2.*zphi_c)/1.7320508) + 1.813799447
-      !
-      zf = pzeta*pzeta
-      zf = zf/(1. + zf)
-      zc = MIN(50._wp,0.35_wp*pzeta)
-      zstb = 0.5 + SIGN(0.5_wp, pzeta)
-      !
-      psi_h_coare_sclr = (1.-zstb) * ( (1. - zf)*zpsi_k + zf*zpsi_c ) &
-         &                  -zstb  * ( (ABS(1. + 2.*pzeta/3.))**1.5     &
-         &                            + .6667*(pzeta - 14.28)/EXP(zc) + 8.525 )
+      ! Only the branch that applies is computed (see psi_m_coare_sclr).
+      IF( SIGN(1._wp, pzeta) < 0._wp ) THEN   ! (pzeta < 0) unstable
+         zphi_h = (ABS(1. - 15.*pzeta))**.5  !! Kansas unstable
+         !
+         zpsi_k = 2.*LOG((1. + zphi_h)/2.)
+         !
+         zphi_c = (ABS(1. - 34.15*pzeta))**.3333   !! Convective
+         !
+         zpsi_c = 1.5*LOG((1. + zphi_c + zphi_c*zphi_c)/3.) &
+            &    -1.7320508*ATAN((1. + 2.*zphi_c)/1.7320508) + 1.813799447
+         !
+         zf = pzeta*pzeta
+         zf = zf/(1. + zf)
+         psi_h_coare_sclr = (1. - zf)*zpsi_k + zf*zpsi_c
+      ELSE                                    ! (pzeta >= 0) stable
+         zc = MIN(50._wp,0.35_wp*pzeta)
+         psi_h_coare_sclr = - ( (ABS(1. + 2.*pzeta/3.))**1.5 + .6667*(pzeta - 14.28)/EXP(zc) + 8.525 )
+      END IF
       !!
    END FUNCTION psi_h_coare_sclr
 
@@ -363,30 +345,10 @@ CONTAINS
       REAL(wp), DIMENSION(SIZE(pzeta,1),SIZE(pzeta,2)) :: psi_h_coare_vctr
       !
       INTEGER  ::   ji, jj     ! dummy loop indices
-      REAL(wp) :: zta, zphi_h, zphi_c, zpsi_k, zpsi_c, zf, zc, zstab
       !!----------------------------------------------------------------
       DO jj = 1, SIZE(pzeta,2)
          DO ji = 1, SIZE(pzeta,1)
-            !
-            zta = pzeta(ji,jj)
-            !
-            zphi_h = (ABS(1. - 15.*zta))**.5  !! Kansas unstable   (zphi_h = zphi_m**2 when unstable, zphi_m when stable)
-            !
-            zpsi_k = 2.*LOG((1. + zphi_h)/2.)
-            !
-            zphi_c = (ABS(1. - 34.15*zta))**.3333   !! Convective
-            !
-            zpsi_c = 1.5*LOG((1. + zphi_c + zphi_c*zphi_c)/3.) &
-               &    -1.7320508*ATAN((1. + 2.*zphi_c)/1.7320508) + 1.813799447
-            !
-            zf = zta*zta
-            zf = zf/(1. + zf)
-            zc = MIN(50._wp,0.35_wp*zta)
-            zstab = 0.5 + SIGN(0.5_wp, zta)
-            !
-            psi_h_coare_vctr(ji,jj) = (1. - zstab) * ( (1. - zf)*zpsi_k + zf*zpsi_c ) &
-               &                -   zstab     * ( (ABS(1. + 2.*zta/3.))**1.5     &
-               &                           + .6667*(zta - 14.28)/EXP(zc) + 8.525 )
+            psi_h_coare_vctr(ji,jj) = psi_h_coare_sclr( pzeta(ji,jj) )
          END DO
       END DO
    END FUNCTION psi_h_coare_vctr
