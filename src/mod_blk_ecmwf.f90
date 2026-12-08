@@ -38,10 +38,10 @@ MODULE mod_blk_ecmwf
 
    INTERFACE psi_m_ecmwf
       MODULE PROCEDURE psi_m_ecmwf_scl, psi_m_ecmwf_vct
-   END INTERFACE
+   END INTERFACE psi_m_ecmwf
    INTERFACE psi_h_ecmwf
       MODULE PROCEDURE psi_h_ecmwf_scl, psi_h_ecmwf_vct
-   END INTERFACE
+   END INTERFACE psi_h_ecmwf
 
    PUBLIC :: ECMWF_INIT, TURB_ECMWF, psi_m_ecmwf, psi_h_ecmwf
 
@@ -514,10 +514,8 @@ CONTAINS
       REAL(wp)             :: psi_h_ecmwf_scl
       REAL(wp), INTENT(in) :: pzeta
       !!--------------------------------------------------------------------------------------------
-      REAL(wp) ::  zta, zx2, zc
+      REAL(wp) ::  zta, zx2, zc, zd
       !!--------------------------------------------------------------------------------------------
-      zc = 5._wp/0.35_wp
-
       zta = pzeta
       CALL cap_zeta( zta )
 
@@ -526,10 +524,13 @@ CONTAINS
          ! *** Unstable (Paulson 1970)   [eq.3.20, Chap.3, p.33, IFS doc - Cy31r1] :
          zx2 = SQRT( ABS(1._wp - 16._wp*zta) )  ! (1 -16z)^0.5
          psi_h_ecmwf_scl = 2._wp*LOG( 0.5_wp*(1._wp + zx2) )
+         !
       ELSE                                   ! (zta >= 0) Stable
+         zc = 5._wp/0.35_wp
+         zd = 2._wp/3._wp
          ! *** Stable [eq.3.22, Chap.3, p.33, IFS doc - Cy31r1] :
-         psi_h_ecmwf_scl = -2._wp/3._wp*(zta - zc)*EXP(-0.35_wp*zta) &
-            &       - ABS(1._wp + 2._wp/3._wp*zta)**1.5_wp - 2._wp/3._wp*zc + 1._wp
+         zx2 = ABS(1._wp + zd*zta)
+         psi_h_ecmwf_scl = -zd*(zta - zc)*EXP(-0.35_wp*zta) - zx2*SQRT(zx2) - zd*zc + 1._wp !#LB: optimization -> `z**1.5 => z*SQRT(z)`
       END IF
       !
    END FUNCTION psi_h_ecmwf_scl

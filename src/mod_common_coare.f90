@@ -148,7 +148,7 @@ CONTAINS
       ztmp = vkarmn/(zlog_zu - zlog_z0t - psi_h_coare(zzeta_u))
       zts  = zdt*ztmp
       zqs  = zdq*ztmp
-      
+
       !! Adjustment of theta and q from zt to zu if relevant:
       IF( .NOT. l_zt_equal_zu ) THEN
          zzeta_t = zt*zzeta_u/zu
@@ -163,7 +163,7 @@ CONTAINS
          zts = zdt*ztmp
          zqs = zdq*ztmp
       ENDIF
-      
+
       !! Output result:
       pus  = zus
       pts  = zts
@@ -235,22 +235,23 @@ CONTAINS
       ! Only the branch that applies is computed. SIGN, as in the former weight
       ! 0.5 + SIGN(0.5, pzeta), so that the results are unchanged (-0 is unstable).
       IF( SIGN(1._wp, pzeta) < 0._wp ) THEN   ! (pzeta < 0) unstable
-         zphi_m = ABS(1. - 15.*pzeta)**.25    !!Kansas unstable
+         zf     = SQRT( ABS(1._wp - 15._wp*pzeta) )
+         zphi_m = SQRT( zf )    !!Kansas unstable  !#LB: optimization -> `z**0.25 => SQRT(SQRT(z))`
          !
-         zpsi_k = 2.*LOG((1. + zphi_m)/2.) + LOG((1. + zphi_m*zphi_m)/2.)   &
-            & - 2.*ATAN(zphi_m) + 0.5*rpi
+         zpsi_k = 2._wp*LOG((1._wp + zphi_m)/2._wp) + LOG((1._wp + zphi_m*zphi_m)/2._wp)   &
+            & - 2._wp*ATAN(zphi_m) + 0.5_wp*rpi
          !
-         zphi_c = ABS(1. - 10.15*pzeta)**.3333                   !!Convective
+         zphi_c = ABS(1._wp - 10.15_wp*pzeta)**.3333                   !!Convective
          !
-         zpsi_c = 1.5*LOG((1. + zphi_c + zphi_c*zphi_c)/3.) &
-            &     - 1.7320508*ATAN((1. + 2.*zphi_c)/1.7320508) + 1.813799447
+         zpsi_c = 1.5_wp*LOG((1._wp + zphi_c + zphi_c*zphi_c)/3._wp) &
+            &     - 1.7320508_wp*ATAN((1._wp + 2._wp*zphi_c)/1.7320508_wp) + 1.813799447_wp
          !
          zf = pzeta*pzeta
-         zf = zf/(1. + zf)
-         psi_m_coare_sclr = (1. - zf)*zpsi_k + zf*zpsi_c
+         zf = zf/(1._wp + zf)
+         psi_m_coare_sclr = (1._wp - zf)*zpsi_k + zf*zpsi_c
       ELSE                                    ! (pzeta >= 0) stable
          zc = MIN(50._wp, 0.35_wp*pzeta)
-         psi_m_coare_sclr = - ( 1. + 1.*pzeta + 0.6667*(pzeta - 14.28)/EXP(zc) + 8.525 )
+         psi_m_coare_sclr = - ( 1._wp + pzeta + 0.6667_wp*(pzeta - 14.28_wp)/EXP(zc) + 8.525_wp )
       END IF
       !!
    END FUNCTION psi_m_coare_sclr
@@ -302,25 +303,28 @@ CONTAINS
       REAL(wp) :: psi_h_coare_sclr
       REAL(wp), INTENT(in) :: pzeta
       !!
-      REAL(wp) :: zphi_h, zphi_c, zpsi_k, zpsi_c, zf, zc
+      REAL(wp) :: zphi_h, zphi_c, zpsi_k, zpsi_c, zf, zb, zc
       !!----------------------------------------------------------------
+      zb = 1._wp/3._wp
+      !!
       ! Only the branch that applies is computed (see psi_m_coare_sclr).
       IF( SIGN(1._wp, pzeta) < 0._wp ) THEN   ! (pzeta < 0) unstable
-         zphi_h = (ABS(1. - 15.*pzeta))**.5  !! Kansas unstable
+         zphi_h = SQRT( ABS(1._wp - 15._wp*pzeta) )   !! Kansas unstable
          !
-         zpsi_k = 2.*LOG((1. + zphi_h)/2.)
+         zpsi_k = 2._wp*LOG((1._wp + zphi_h)/2._wp)
          !
-         zphi_c = (ABS(1. - 34.15*pzeta))**.3333   !! Convective
+         zphi_c = (ABS(1._wp - 34.15_wp*pzeta))**.3333   !! Convective
          !
-         zpsi_c = 1.5*LOG((1. + zphi_c + zphi_c*zphi_c)/3.) &
-            &    -1.7320508*ATAN((1. + 2.*zphi_c)/1.7320508) + 1.813799447
+         zpsi_c = 1.5_wp*LOG((1._wp + zphi_c + zphi_c*zphi_c)*zb) &
+            &    -1.7320508_wp*ATAN((1._wp + 2._wp*zphi_c)/1.7320508_wp) + 1.813799447_wp
          !
          zf = pzeta*pzeta
-         zf = zf/(1. + zf)
-         psi_h_coare_sclr = (1. - zf)*zpsi_k + zf*zpsi_c
+         zf = zf/(1._wp + zf)
+         psi_h_coare_sclr = (1._wp - zf)*zpsi_k + zf*zpsi_c
       ELSE                                    ! (pzeta >= 0) stable
-         zc = MIN(50._wp,0.35_wp*pzeta)
-         psi_h_coare_sclr = - ( (ABS(1. + 2.*pzeta/3.))**1.5 + .6667*(pzeta - 14.28)/EXP(zc) + 8.525 )
+         zc = MIN(50._wp, 0.35_wp*pzeta)
+         zf = ABS(1._wp + 2._wp*pzeta*zb)
+         psi_h_coare_sclr = - ( zf*SQRT(zf) + .6667_wp*(pzeta - 14.28_wp)/EXP(zc) + 8.525_wp )  !#LB: optimization -> `z**1.5 => z*SQRT(z)`
       END IF
       !!
    END FUNCTION psi_h_coare_sclr
